@@ -1,0 +1,1 @@
+html:has(.simulation),body:has(.simulation),#root:has(.simulation),.simulation{width:100%;height:100%;margin:0;overflow:hidden;background:#795b3a}.simulation canvas{display:block;width:100%;height:100%}

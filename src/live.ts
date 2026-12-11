@@ -1,0 +1,7 @@
+import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
+export type Item={recipeId:string;name:string;quantity:number;modifiers:string[]};
+export type Order={orderId:string;sequence:number;userId:string;username:string;comment?:string;items:Item[];priority:string;giftValue:number;status:string;createdAt:string};
+export type Snapshot={orders:Order[];history:{at:string;kind:string;text:string}[]};
+export async function api<T>(path:string,body?:unknown):Promise<T>{const response=await fetch(path,body===undefined?undefined:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!response.ok)throw new Error(`Server error ${response.status}`);if(response.status===204)return undefined as T;const text=await response.text();return (text?JSON.parse(text):null) as T}
+export function subscribe(update:(s:Snapshot)=>void){let stopped=false;const refresh=()=>api<Snapshot>('/api/simulation/state').then(s=>{if(!stopped)update(s)}).catch(()=>{});const hub=new HubConnectionBuilder().withUrl('/hubs/simulation').withAutomaticReconnect().configureLogging(LogLevel.Warning).build();hub.on('StateChanged',(s:Snapshot)=>{if(!stopped)update(s)});hub.onreconnected(refresh);hub.start().then(refresh).catch(()=>{});const poll=window.setInterval(refresh,4000);refresh();return()=>{stopped=true;clearInterval(poll);void hub.stop()}}
+export interface LiveEventSource { connect():Promise<void>;disconnect():Promise<void>;onComment(handler:(event:unknown)=>void):void;onGift(handler:(event:unknown)=>void):void }
